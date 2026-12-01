@@ -1,3 +1,4 @@
+import { requireOptionalNativeModule } from 'expo';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 
@@ -28,13 +29,12 @@ export function useSlipReader() {
 
     setReading(true);
     try {
-      // import แบบ lazy: ถ้ารันใน Expo Go (ไม่มี native module) จะโยน error ที่นี่แทนการพังทั้งแอป
-      let extractor: typeof import('expo-text-extractor');
-      try {
-        extractor = await import('expo-text-extractor');
-      } catch {
+      // เช็คก่อนว่ามี native module ไหม (Expo Go ไม่มี) แล้วค่อย import แบบ lazy
+      // ถ้า import ตรงๆ ใน Expo Go จะมี error เด้งขึ้นมา
+      if (!requireOptionalNativeModule('ExpoTextExtractor')) {
         throw new Error('อ่านสลิปต้องใช้ development build (ใช้ใน Expo Go ไม่ได้)');
       }
+      const extractor = await import('expo-text-extractor');
       if (!extractor.isSupported) throw new Error('เครื่องนี้ไม่รองรับการอ่านข้อความจากรูป');
 
       const lines = await extractor.extractTextFromImage(asset.uri);
